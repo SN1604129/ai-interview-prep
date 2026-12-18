@@ -51,7 +51,7 @@ def save(fig, name):
     fig.text(
         0.06,
         0.045,
-        "NSW Fair Trading   /   NSW Beachwatch   /   Bureau of Meteorology via NOAA GHCN-Daily",
+        "NSW Fair Trading   /   NSW Beachwatch   /   Queensland Government SILO (Bureau of Meteorology)",
         size=11,
         color="#536478",
     )

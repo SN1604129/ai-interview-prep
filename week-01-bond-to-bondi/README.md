@@ -10,7 +10,7 @@ Start with [the two NumPy estimators](src/models.py), then inspect [the exported
 
 ## Reproduce the experiment
 
-Use Python 3.11 or newer. Run these commands from this directory.
+Use Python 3.11 or newer. On the first run set the SILO_EMAIL environment variable to your own contact email for the SILO station request. Keep it out of version control. The public SILO grid download needs no credentials. It transfers about 2.5 GB across six annual files, keeping one temporary file at a time. Run these commands from this directory.
 
 ```sh
 python3 -m venv .venv
@@ -36,15 +36,15 @@ FairRent trained on 384,487 lodgements through August 2026. The final 51,748 lod
 
 The median baseline wins. It estimates each local bedroom group separately. The linear model assumes the same proportional bedroom effect across postcodes. Testing interactions on a future holdout would help examine that explanation. The 10th and 90th percentiles of test actual-to-predicted ratios define a descriptive band. They cannot independently establish future coverage. The log-space intercept represents a reference flat with zero bedrooms at month zero after centring postcode effects. It differs from the median of all homes.
 
-SwimCast used 14,422 matched samples for fitting, 680 from June to August 2026 for validation, and 919 from September to November 2026 for testing. The positive class is a sample above 100 cfu/100 mL.
+SwimCast used 14,805 matched samples for fitting, 680 from June to August 2026 for validation, and 919 from September to November 2026 for testing. The positive class is a sample above 100 cfu/100 mL.
 
 | Estimator | Precision | Recall | F1 | PR-AUC | Accuracy | TP / FP / TN / FN |
 | --- | ---: | ---: | ---: | ---: | ---: | --- |
-| Prior two days above 10 mm | 14.7% | 40.6% | 0.216 | 0.299 | 77.9% | 28 / 162 / 688 / 41 |
-| NumPy logistic gradient descent | 11.2% | 85.5% | 0.198 | 0.417 | 47.9% | 59 / 469 / 381 / 10 |
-| Balanced scikit-learn logistic | 11.3% | 82.6% | 0.199 | 0.424 | 49.9% | 57 / 448 / 402 / 12 |
+| Prior two days above 10 mm | 15.1% | 40.6% | 0.220 | 0.301 | 78.5% | 28 / 157 / 693 / 41 |
+| NumPy logistic gradient descent | 10.9% | 84.1% | 0.193 | 0.412 | 47.3% | 58 / 473 / 377 / 11 |
+| Balanced scikit-learn logistic | 11.5% | 84.1% | 0.202 | 0.429 | 50.1% | 58 / 448 / 402 / 11 |
 
-The highest NumPy threshold attaining at least 80% validation recall was 3.0135%. It picked up 13 of 16 validation positives. A low cutoff missed fewer positives but produced many false alarms. Always predicting a negative would score 92.5% accuracy while missing all 69 test positives. PR-AUC uses trapezoidal integration. The rain rule has only one operating point beyond the endpoints, so interpolation matters. Average precision is also recorded.
+The highest NumPy threshold attaining at least 80% validation recall was 3.0023%. It picked up 13 of 16 validation positives. A low cutoff missed fewer positives but produced many false alarms. Always predicting a negative would score 92.5% accuracy while missing all 69 test positives. PR-AUC uses trapezoidal integration. The rain rule has only one operating point beyond the endpoints, so interpolation matters. Average precision is also recorded.
 
 This study cutoff is a modelling convention. Rain observations cover prior calendar days. Scores are historical estimates, with no illness outcomes or live conditions. For swimming decisions use [official NSW Beachwatch](https://beachwatch.nsw.gov.au/). Rent estimates are historical associations for a postcode and cannot value a specific property.
 
@@ -52,8 +52,8 @@ This study cutoff is a modelling convention. Rain observations cover prior calen
 
 1. [download.py](src/download.py) reads a fixed manifest of monthly XLSX files. It repeats the public Beachwatch download query and retrieves daily rainfall and postcode names. Pinning the date range preserves the intended test periods.
 2. [clean_bonds.py](src/clean_bonds.py) finds the Postcode header after the title rows. It uses column names, checks rents and bedrooms, then applies approximate Sydney postcode ranges. The sample covers selected areas including some fringes. It is a sample of new bond lodgements, not the entire rental stock.
-3. [clean_beaches.py](src/clean_beaches.py) keeps Sydney ocean and Sydney Harbour sites. It reads local dates, checks quality flags, converts tenths of millimetres and chooses the nearer of two stations by great-circle distance. Some storms are more local than this approximation.
-4. [features.py](src/features.py) joins rainfall from days 1, 2 and 3 before each sample using calendar dates. Missing reports stay missing. Complete history is available for 16,021 of 16,404 samples. Only training rows determine the encoders and scales. A postcode with fewer than 30 training rows shares the other category.
+3. [clean_beaches.py](src/clean_beaches.py) keeps Sydney ocean and Sydney Harbour sites. It reads local dates, validates both daily series in millimetres and chooses the nearer rainfall point by great-circle distance. Some storms are more local than this approximation.
+4. [features.py](src/features.py) joins rainfall from days 1, 2 and 3 before each sample using calendar dates. Patched and gridded estimates provide complete history for all 16,404 samples. Only training rows determine the encoders and scales. A postcode with fewer than 30 training rows shares the other category.
 5. [models.py](src/models.py) implements two gradients with NumPy. Linear regression reuses the design cross-products to make every epoch cheaper. Logistic regression turns log odds into a probability and minimises binary cross entropy.
 6. [train_fairrent.py](src/train_fairrent.py) models log rent, exponentiates predictions and compares errors in dollars. Three expanding folds choose Ridge and Lasso penalties by dollar MAE. A matrix square root preserves the full regression loss while shrinking the solver input. The test suite checks this equivalence. The 50 replay frames use a separate 18-month fit and a three-month validation window.
 7. [train_swimcast.py](src/train_swimcast.py) fixes thresholds on winter validation scores before inspecting spring outcomes. Its grid lets the site replay different precision and recall trade-offs. Rain curves hold summer fixed, assume 24-hour and 72-hour rain equal 60% and 120% of the two-day input, then average scores within each site type.
@@ -67,9 +67,7 @@ This study cutoff is a modelling convention. Rain observations cover prior calen
 
 **NSW Department of Climate Change, Energy, the Environment and Water**, NSW, *Beachwatch*, [Creative Commons Attribution 4.0 (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/), sourced 16 December 2026, [Data.NSW Beachwatch Bacteriological Database](https://data.nsw.gov.au/data/dataset/beachwatch-and-harbourwatch-bacteriological-databasee2eeb). © State Government of NSW and NSW Department of Climate Change, Energy, the Environment and Water.
 
-**NOAA National Climatic Data Center**, United States, *Global Historical Climatology Network – Daily (GHCN-Daily), Version 3*, [NOAA terms of use](https://www.ncei.noaa.gov/pub/data/cdo/documentation/GHCND_documentation.pdf), sourced 16 December 2026, [GHCN-Daily dataset](https://doi.org/10.7289/V5D21VHZ). Rainfall data originally from the Bureau of Meteorology. The NSW subset uses daily precipitation from Sydney Airport (ASN00066037) and Terrey Hills (ASN00066059), November 2021 to November 2026, [source flag a](https://www.ncei.noaa.gov/pub/data/ghcn/daily/readme.txt). NOAA describes restrictions on sharing non-US data and derived products and on commercial re-export.
-
-Dataset credit goes to M. J. Menne, I. Durre, B. Korzeniewski, S. McNeill, K. Thomas, X. Yin, S. Anthony, R. Ray, R. S. Vose, B. E. Gleason and T. G. Houston (2012). For the methods see Menne, Durre, Vose, Gleason and Houston (2012), [An Overview of the Global Historical Climatology Network-Daily Database](https://doi.org/10.1175/JTECH-D-11-00103.1), *Journal of Atmospheric and Oceanic Technology*, 29, 897–910.
+**Queensland Government**, Australia, *[SILO climate data](https://www.longpaddock.qld.gov.au/silo/)*, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), sourced 18 December 2026. Rainfall data originally from the Bureau of Meteorology. We used the patched Sydney Airport series (066037), which includes estimates for missing observations, and interpolated daily rainfall near Terrey Hills (33.70° S, 151.25° E). We matched each sample to the nearer point and summed prior days from November 2021 to November 2026.
 
 **Matthew Proctor**, Australia, *Australian Postcodes database*, [public domain](https://www.matthewproctor.com/australian_postcodes), sourced 16 December 2026, [Australian Postcodes on GitHub](https://github.com/matthewproctor/australianpostcodes). Thank you to Matthew and the contributors for the suburb and postcode data.
 
@@ -85,7 +83,7 @@ The [MIT licence](../LICENSE) covers the code. The original publishers retain th
 
 - [NSW Fair Trading rental bonds](https://www.nsw.gov.au/housing-and-construction/rental-forms-surveys-and-data/rental-bond-data). Monthly lodgements only, December 2024 through November 2026. The [manifest](src/bonds.json) maps URLs to `data/raw/bonds/YYYY-MM.xlsx`. F, H and T are standard dwelling types. Other and unknown dwellings remain in the fit when the bedroom count is valid.
 - [NSW Beachwatch water quality](https://beachwatch.nsw.gov.au/waterMonitoring/waterQualityData), State of NSW, [dataset listing](https://www.data.nsw.gov.au/data/dataset/beachwatch-and-harbourwatch-bacteriological-databasee2eeb). December 2021 to November 2026. The public download endpoint returns CSV with ISO local dates in `data/raw/beachwatch/lab.csv`. Site metadata go into `data/raw/locations.json`. Observations may be revised.
-- Bureau of Meteorology records via [NOAA GHCN-Daily](https://www.ncei.noaa.gov/pub/data/ghcn/daily/), source flag a. Sydney Airport AMO 066037 and Terrey Hills AWS 066059. See the [format](https://www.ncei.noaa.gov/pub/data/ghcn/daily/readme.txt). The two files in `data/raw/rainfall/` are 66037.dly and 66059.dly. A row labelled day D only contributes to samples after D.
+- [SILO point datasets](https://www.longpaddock.qld.gov.au/silo/). Sydney Airport AMO 066037 uses the patched daily rainfall series in millimetres. Terrey Hills AWS 066059 was unavailable in the station catalogue, so we took the nearest grid cell to its location from the open annual NetCDF archive. This series is entirely interpolated. A day D rainfall value contributes only to samples after D.
 - [Australian Postcodes by Matthew Proctor and contributors](https://github.com/matthewproctor/australianpostcodes), downloaded to `data/raw/postcodes.csv`. One display locality can represent a postcode shared by several suburbs. Nearby suggestions use SA4 region and historical median, without controlling for dwelling mix.
 
 ## Selected plots

@@ -1,17 +1,60 @@
 """Freeze the study window so a future run won't silently move the test set."""
 
 import json
+import os
 from pathlib import Path
 import requests
 from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 
+if __package__:
+    from .silo_grid import GRID, grid_csv
+else:
+    from silo_grid import GRID, grid_csv
+
 RAW = Path("data/raw")
 API = "https://api.beachwatch.nsw.gov.au"
-ARCHIVE = "https://www.ncei.noaa.gov/pub/data/ghcn/daily/all"
-# Station coordinates from NOAA's ghcnd-stations.txt. Observatory Hill 066062
-# stopped reporting here in 2020, so use two active Bureau rain gauges.
-STATIONS = {"66037": (-33.9465, 151.1731), "66059": (-33.6908, 151.2253)}
+SILO = "https://www.longpaddock.qld.gov.au/cgi-bin/silo/PatchedPointDataset.php"
+LOCATIONS = {"66037": (-33.9465, 151.1731), "terrey-grid": GRID}
+
+
+def download_rain():
+    folder = RAW / "rainfall"
+    folder.mkdir(parents=True, exist_ok=True)
+    airport = folder / "silo-66037.csv"
+    if not airport.is_file():
+        contact = os.environ.get("SILO_EMAIL", "").strip()
+        if not contact:
+            raise RuntimeError("Set SILO_EMAIL for the initial Sydney Airport download")
+        # The API takes the contact in its query string. Don't log or forward
+        # the URL, echo the response, or propagate exceptions containing it.
+        try:
+            response = requests.get(
+                SILO,
+                params=dict(
+                    station=66037,
+                    start="20211101",
+                    finish="20261130",
+                    format="csv",
+                    comment="R",
+                    username=contact,
+                ),
+                timeout=90,
+                allow_redirects=False,
+            )
+        except requests.RequestException:
+            raise RuntimeError("SILO station request failed") from None
+        if (
+            response.status_code != 200
+            or not response.content.startswith(b"station,YYYY-MM-DD,daily_rain,")
+            or b"@" in response.content
+            or contact.encode() in response.content
+        ):
+            raise ValueError("Unexpected SILO station response")
+        airport.write_bytes(response.content)
+    grid = folder / "silo-terrey-grid.csv"
+    if not grid.is_file():
+        grid_csv(grid)
 
 
 def sites():
@@ -74,8 +117,7 @@ def download():
             end_date="2026-11-29T13:00:00.000Z",
         ),
     )
-    for station in STATIONS:
-        save(f"rainfall/{station}.dly", f"{ARCHIVE}/ASN000{station}.dly", b"ASN000")
+    download_rain()
 
 
 if __name__ == "__main__":

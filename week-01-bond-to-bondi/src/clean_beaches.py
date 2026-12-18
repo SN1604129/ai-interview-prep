@@ -1,43 +1,44 @@
-"""Convert local calendar dates and GHCN-Daily precipitation into tidy tables."""
+"""Convert local calendar dates and SILO daily rainfall into tidy tables."""
 
-from calendar import monthrange
 import pandas as pd
 import numpy as np
-from .download import RAW, STATIONS, sites
+from .download import RAW, LOCATIONS, sites
 from .clean_bonds import OUT
 
 
+def read_rain(path, location):
+    # Patched series include estimates. Both SILO products already use mm.
+    frame = pd.read_csv(path)
+    if location == "66037" and (
+        not frame.station.eq(66037).all() or frame.daily_rain_source.isna().any()
+    ):
+        raise ValueError("Unexpected SILO station or missing source flag")
+    dates = pd.DatetimeIndex(pd.to_datetime(frame["YYYY-MM-DD"], format="%Y-%m-%d"))
+    values = pd.to_numeric(frame.daily_rain)
+    if (
+        not dates.equals(pd.date_range("2021-11-01", "2026-11-30"))
+        or not np.isfinite(values).all()
+        or (values < 0).any()
+    ):
+        raise ValueError(f"Incomplete or invalid SILO series for {location}")
+    return zip([location] * len(frame), dates, values)
+
+
 def rainfall():
-    # https://www.ncei.noaa.gov/pub/data/ghcn/daily/readme.txt
-    # Each day has five characters for tenths of a mm and three flags.
-    # 'a' identifies Bureau observations. Skip missing, flagged or accumulated
-    # readings instead of turning missing days into evidence of dry weather.
-    for station in STATIONS:
-        for line in (RAW / f"rainfall/{station}.dly").read_text().splitlines():
-            if line[17:21] != "PRCP" or not "202111" <= line[11:17] <= "202611":
-                continue
-            year, month = int(line[11:15]), int(line[15:17])
-            for i in range(monthrange(year, month)[1]):
-                day = line[21 + i * 8 : 29 + i * 8]
-                if (
-                    int(day[:5]) >= 0
-                    and day[6] == " "
-                    and day[7] == "a"
-                    and day[5] != "P"
-                ):
-                    yield (station, pd.Timestamp(year, month, i + 1), int(day[:5]) / 10)
+    for location in LOCATIONS:
+        yield from read_rain(RAW / f"rainfall/silo-{location}.csv", location)
 
 
 def nearest(lat, lon):
     # Haversine's central angle increases monotonically with this quantity.
     def distance(station):
-        y, x = STATIONS[station]
+        y, x = LOCATIONS[station]
         a, b, c, d = np.radians([lat, lon, y, x])
         return (
             np.sin((a - c) / 2) ** 2 + np.cos(a) * np.cos(c) * np.sin((b - d) / 2) ** 2
         )
 
-    return min(STATIONS, key=distance)
+    return min(LOCATIONS, key=distance)
 
 
 def clean():

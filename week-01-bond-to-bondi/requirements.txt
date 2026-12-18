@@ -10,3 +10,4 @@ seaborn>=0.13
 jupyter
 pytest>=8
 requests>=2.32
+netCDF4>=1.7,<2
