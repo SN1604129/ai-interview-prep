@@ -1,0 +1,12 @@
+pandas>=2.2,<4
+numpy>=2,<3
+openpyxl>=3.1
+python-calamine>=0.3
+pyarrow>=16
+scikit-learn>=1.6,<2
+scipy>=1.13
+matplotlib>=3.9
+seaborn>=0.13
+jupyter
+pytest>=8
+requests>=2.32
