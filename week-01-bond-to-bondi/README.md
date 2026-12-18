@@ -61,7 +61,27 @@ This study cutoff is a modelling convention. Rain observations cover prior calen
 9. [export.py](src/export.py) writes strict JSON and resolves postcode labels. [story.py](src/story.py) aggregates six chapters. The two scatter plots retain only unlabelled numeric pairs. [figures.py](src/figures.py) draws the reproducible PNGs.
 10. [run_all.py](run_all.py) runs these steps in order. [test_lab.py](tests/test_lab.py) checks the gradients against scikit-learn, dates against each original rainfall record, and JSON predictions against 20 real examples per model. Only isolated unit tests use synthetic arrays.
 
-## Data and attribution
+## Data sources and licences
+
+**NSW Fair Trading**, NSW, *Rental Bond Lodgements*, [Creative Commons Attribution](https://creativecommons.org/licenses/by/4.0/), sourced 16 December 2026, [Data.NSW rental bond dataset](https://data.nsw.gov.au/data/dataset/rental-bond-lodgement). © State of New South Wales. For current information visit [NSW Government](https://www.nsw.gov.au/housing-and-construction/rental-forms-surveys-and-data/rental-bond-data).
+
+**NSW Department of Climate Change, Energy, the Environment and Water**, NSW, *Beachwatch*, [Creative Commons Attribution 4.0 (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/), sourced 16 December 2026, [Data.NSW Beachwatch Bacteriological Database](https://data.nsw.gov.au/data/dataset/beachwatch-and-harbourwatch-bacteriological-databasee2eeb). © State Government of NSW and NSW Department of Climate Change, Energy, the Environment and Water.
+
+**NOAA National Climatic Data Center**, United States, *Global Historical Climatology Network – Daily (GHCN-Daily), Version 3*, [NOAA terms of use](https://www.ncei.noaa.gov/pub/data/cdo/documentation/GHCND_documentation.pdf), sourced 16 December 2026, [GHCN-Daily dataset](https://doi.org/10.7289/V5D21VHZ). Rainfall data originally from the Bureau of Meteorology. The NSW subset uses daily precipitation from Sydney Airport (ASN00066037) and Terrey Hills (ASN00066059), November 2021 to November 2026, [source flag a](https://www.ncei.noaa.gov/pub/data/ghcn/daily/readme.txt). NOAA describes restrictions on sharing non-US data and derived products and on commercial re-export.
+
+Dataset credit goes to M. J. Menne, I. Durre, B. Korzeniewski, S. McNeill, K. Thomas, X. Yin, S. Anthony, R. Ray, R. S. Vose, B. E. Gleason and T. G. Houston (2012). For the methods see Menne, Durre, Vose, Gleason and Houston (2012), [An Overview of the Global Historical Climatology Network-Daily Database](https://doi.org/10.1175/JTECH-D-11-00103.1), *Journal of Atmospheric and Oceanic Technology*, 29, 897–910.
+
+**Matthew Proctor**, Australia, *Australian Postcodes database*, [public domain](https://www.matthewproctor.com/australian_postcodes), sourced 16 December 2026, [Australian Postcodes on GitHub](https://github.com/matthewproctor/australianpostcodes). Thank you to Matthew and the contributors for the suburb and postcode data.
+
+Changes made: data was filtered to Greater Sydney, cleaned and aggregated for modelling.
+
+**Independent learning project. Not affiliated with or endorsed by the NSW Government, Beachwatch or the Bureau of Meteorology.**
+
+## Code and data licences
+
+The [MIT licence](../LICENSE) covers the code. The original publishers retain their rights in the datasets, which are subject to their own licences and terms. Raw data files are excluded from Git. The [project ignore rules](.gitignore) cover both raw and processed data. Check the source terms before sharing derived products.
+
+## Download details
 
 - [NSW Fair Trading rental bonds](https://www.nsw.gov.au/housing-and-construction/rental-forms-surveys-and-data/rental-bond-data). Monthly lodgements only, December 2024 through November 2026. The [manifest](src/bonds.json) maps URLs to `data/raw/bonds/YYYY-MM.xlsx`. F, H and T are standard dwelling types. Other and unknown dwellings remain in the fit when the bedroom count is valid.
 - [NSW Beachwatch water quality](https://beachwatch.nsw.gov.au/waterMonitoring/waterQualityData), State of NSW, [dataset listing](https://www.data.nsw.gov.au/data/dataset/beachwatch-and-harbourwatch-bacteriological-databasee2eeb). December 2021 to November 2026. The public download endpoint returns CSV with ISO local dates in `data/raw/beachwatch/lab.csv`. Site metadata go into `data/raw/locations.json`. Observations may be revised.
