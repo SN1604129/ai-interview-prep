@@ -4,6 +4,10 @@
 
 What does a two-bedroom flat rent for? How often does a rain-based classifier miss an elevated bacterial count? This lab uses two Sydney datasets to study regression, classification and the limits of both models.
 
+## Follow one prediction from Python to the browser
+
+Start with [the two NumPy estimators](src/models.py), then inspect [the exported coefficients](web/models). The companion portfolio contains the [TypeScript equations](https://github.com/SN1604129/sntheaimasterv2/blob/main/lib/bond-to-bondi/models.ts), [interactive components](https://github.com/SN1604129/sntheaimasterv2/tree/main/components/bond-to-bondi) and [a guide to running the cross-language checks](https://github.com/SN1604129/sntheaimasterv2/blob/main/docs/bond-to-bondi.md).
+
 ## Reproduce the experiment
 
 Use Python 3.11 or newer. Run these commands from this directory.
